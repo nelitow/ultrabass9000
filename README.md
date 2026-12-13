@@ -14,10 +14,19 @@ repeatability on the author's own hardware: about 0.2 ms.
 No kernel extension, no audio driver, no installer, no `sudo`. It uses a Core Audio process tap
 (macOS 14.2+) and a private aggregate device, both userspace APIs.
 
-> Status: multi-output routing, per-device EQ and filters, per-device delay, and acoustic auto-sync are
-> built and working, verified on real hardware. Volume-key capture (using the Mac's F10-F12 keys to
-> control this app instead of the system) is planned but not built yet. See [ROADMAP.md](ROADMAP.md)
-> for the full history.
+> Status: multi-output routing, per-device EQ and filters, per-device delay, acoustic auto-sync, and
+> volume keys (F10 to F12 drive the app's master volume, opt-in, needs Accessibility permission) are
+> built and working, verified on real hardware. See [ROADMAP.md](ROADMAP.md) for the full history.
+
+## Install
+
+**Download:** signed, notarized releases are published on the
+[Releases page](https://github.com/nelitow/ultrabass9000/releases) once the first one exists; until
+then that page is empty and the way to run it is [building from source](#build-and-run). Release
+builds update themselves through Sparkle (**ULTRABASS:9000 → Check for Updates…**).
+
+**Homebrew:** a cask is ready in [`Casks/ultrabass9000.rb`](Casks/ultrabass9000.rb) and will be
+installable from a tap once the first release is out.
 
 ## How this compares
 
@@ -44,11 +53,12 @@ Apple's Multi-Output Device has no single volume it can report to the system, si
 independent devices playing the same stream. macOS doesn't know which one you mean when you press F11,
 so it disables the system volume keys rather than guess.
 
-With ULTRABASS:9000 running, the keys are dead for a different reason. The tap mutes the original
-playback path (`muteBehavior = .mutedWhenTapped`), so there's no default-device volume left for the
-system keys to control in the first place. Per-device gain lives inside the app itself, as a slider per
-output. Capturing the volume keys so they control ULTRABASS:9000's own gain instead is on the roadmap,
-not shipped.
+With ULTRABASS:9000 running, the system keys would be dead for a different reason: the tap mutes the
+original playback path (`muteBehavior = .mutedWhenTapped`), so the device they adjust is no longer in
+the signal path. So the app can take the keys itself. Turn on **Keys** in the toolbar and allow
+Accessibility access when asked, and F10 to F12 drive ULTRABASS:9000's master volume, with its own
+on-screen HUD (Shift+Option for quarter steps). Only those three keys are taken; brightness,
+playback and everything else pass through untouched. It's off until you turn it on.
 
 ### Does it need a driver or kernel extension?
 
@@ -57,14 +67,19 @@ Core Audio aggregate device to fan that audio out to the selected outputs. No `.
 `AudioServerPlugIn` bundle in `/Library/Audio/Plug-Ins/HAL`, no admin installer, no `coreaudiod`
 restart. The aggregate device exists only while the app is running and is torn down when it quits.
 
-### Why is there no download?
+### Is there a download?
 
-macOS only grants the microphone/audio-capture permission this app needs (`NSAudioCaptureUsageDescription`)
-to a properly signed build. An ad-hoc or unsigned build launches fine and looks like it's working, but
-the permission prompt never appears and the tap returns silence forever, which is worse than not
-shipping a build at all. Producing a signed release needs an Apple Developer ID, which this project
-doesn't have yet. Until then, building it yourself with your own free Apple Development identity is
-what makes the permission prompt appear correctly. See "Build and run" below.
+Signed downloads come from the [Releases page](https://github.com/nelitow/ultrabass9000/releases),
+and a download link appears there and on the [website](https://nelitow.github.io/ultrabass9000/)
+once the first signed release is published. Until then, build it from source (below).
+
+The reason it's signed-or-nothing: macOS only grants the audio-capture and microphone permissions this
+app needs to a properly signed build. An ad-hoc or unsigned build launches fine and looks like it's
+working, but the permission prompt never appears and the tap returns silence forever. So every
+release is signed with a Developer ID, uses the hardened runtime, is notarized by Apple and stapled,
+and is checked with `codesign` and Gatekeeper (`spctl`) before it's published. The release workflow
+refuses to run at all without those credentials, rather than publishing an unsigned build. The
+details are in [RELEASING.md](RELEASING.md).
 
 ### What does acoustic auto-sync measure, and what can't it measure?
 
@@ -119,9 +134,17 @@ On first launch macOS asks for audio recording permission. Denying it leaves the
 silent. Core Audio provides no way to query the answer, so the app watches for sustained digital
 silence and tells you what happened.
 
-The build must be signed with a real Development identity (`DEVELOPMENT_TEAM` in `project.yml`).
-Ad-hoc signed builds run fine but never trigger the permission prompt, and the tap then returns
-nothing but zeros forever.
+The build must be signed with a real Development identity, and the free Apple ID one is enough. Put
+your team ID in `Config/Local.xcconfig` (gitignored) before generating the project:
+
+```sh
+echo 'DEVELOPMENT_TEAM = ABCDE12345' > Config/Local.xcconfig
+```
+
+Your team ID is the `OU` of your "Apple Development" certificate
+(`security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject`), or the
+Team ID in Xcode's Accounts settings. Ad-hoc signed builds run fine but never trigger the permission
+prompt, and the tap then returns nothing but zeros forever.
 
 For scripted testing, `open UltraBass9000.app --args -UB9KAutoStart YES` starts the engine against
 the persisted device selection without a click.
@@ -183,6 +206,11 @@ it there makes the HAL add or drop a sample every fraction of a second, and that
 | `Sources/UltraBass9000/Audio/Calibration/` | Acoustic auto-sync: sweep playback, microphone recording, cross-correlation |
 | `Sources/UltraBass9000/Audio/Support/` | Core Audio property helpers, device model, device registry |
 | `Sources/UltraBass9000/Views/` | SwiftUI mixer |
+| `Sources/UltraBass9000/App/` | App entry point, menu bar extra, Sparkle updater |
+| `Config/` | `Base.xcconfig` (signing team, Sparkle key); your own `Local.xcconfig` |
+| `scripts/release/` | Build, sign, notarize, package, verify, appcast and cask scripts the release workflow runs |
+| `Casks/` | Homebrew cask template |
+| `docs/` | The website, served by GitHub Pages |
 | `Tests/UltraBass9000Tests/` | Pure planning and DSP logic: clock choice, drift rules, buffer layout, filter slopes, sync-signal correlation |
 
 ## Conventions
