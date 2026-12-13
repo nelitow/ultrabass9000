@@ -94,7 +94,7 @@ brew install --cask nelitow/tap/ultrabass9000
 ```
 
 The cask declares `auto_updates true`, so Homebrew leaves updates to Sparkle, and
-`depends_on macos: ">= :tahoe"` (macOS 26).
+`depends_on macos: :tahoe` (macOS 26 or later).
 
 ## Continuous integration
 

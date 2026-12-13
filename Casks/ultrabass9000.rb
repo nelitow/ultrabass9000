@@ -16,7 +16,7 @@ cask "ultrabass9000" do
 
   # Sparkle updates the app in place; Homebrew should not fight it.
   auto_updates true
-  depends_on macos: ">= :tahoe"
+  depends_on macos: :tahoe
 
   app "UltraBass9000.app"
 

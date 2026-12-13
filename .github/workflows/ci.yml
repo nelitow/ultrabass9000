@@ -81,7 +81,9 @@ jobs:
           EXPECT_VERSION=0.0.0 scripts/release/verify.sh dist/UltraBass9000.app dist/UltraBass9000-0.0.0.zip dist/UltraBass9000-0.0.0.dmg
           scripts/release/cask.sh dist/UltraBass9000-0.0.0.dmg 0.0.0
           # Without credentials the release gate must refuse.
-          if env -u APPLE_TEAM_ID scripts/release/require-credentials.sh; then
+          # (Output discarded: its ::error lines would annotate this passing run.)
+          if env -u APPLE_TEAM_ID scripts/release/require-credentials.sh >/dev/null 2>&1; then
             echo "::error::require-credentials.sh accepted an empty environment"
             exit 1
           fi
+          echo "Release gate refused an environment without credentials, as it should."
