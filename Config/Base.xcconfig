@@ -1,0 +1,19 @@
+// Project-wide settings that differ per machine or per release. project.yml points every
+// configuration at this file, and anything here can still be overridden on the xcodebuild
+// command line, which is how the release workflow supplies its values.
+
+// The Apple Developer team that signs the app. Empty in the repository on purpose: every person
+// building this has their own team. Put yours in Config/Local.xcconfig (gitignored), e.g.
+//
+//     DEVELOPMENT_TEAM = ABCDE12345
+//
+// A real team is not optional for a build you intend to run. Ad-hoc signed builds launch, but TCC
+// never prompts for audio capture and the process tap returns nothing but zeros.
+DEVELOPMENT_TEAM =
+
+// Sparkle's EdDSA public key (the base64 string `generate_keys` prints). Empty means the build
+// cannot verify updates, so the app does not start its updater and "Check for Updates…" stays
+// disabled. Local and CI builds leave it empty; the release workflow passes the real key.
+SPARKLE_PUBLIC_ED_KEY =
+
+#include? "Local.xcconfig"

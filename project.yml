@@ -7,6 +7,20 @@ options:
     macOS: "26.0"
   groupSortPosition: top
 
+# Machine- and release-specific values (signing team, Sparkle public key) live in an xcconfig so
+# nobody has to edit this file to build. See Config/Base.xcconfig.
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+packages:
+  # Pinned exactly: the generated project (and with it Package.resolved) is not committed, so this
+  # pin is the only thing keeping every build on the same Sparkle. The release workflow also takes
+  # Sparkle's signing tools from this same resolved package.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
+
 settings:
   base:
     # Swift 5 language mode, deliberately. Core Audio IOProcs are C callbacks over
@@ -16,9 +30,8 @@ settings:
     SWIFT_VERSION: "5.0"
     MACOSX_DEPLOYMENT_TARGET: "26.0"
     CODE_SIGN_STYLE: Automatic
-    # A real signing identity is not optional here. Ad-hoc signed builds run, but TCC never
-    # prompts for audio capture and the process tap silently returns nothing but zeros.
-    DEVELOPMENT_TEAM: YUU5HHCFJD
+    # DEVELOPMENT_TEAM comes from Config/Base.xcconfig (and your Config/Local.xcconfig). Do not
+    # set it here: a value in this file would override the xcconfig for everyone.
     ENABLE_HARDENED_RUNTIME: YES
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     DEAD_CODE_STRIPPING: YES
@@ -43,11 +56,17 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+      configs:
+        # Debug builds get com.apple.security.get-task-allow so the debugger can attach. A release
+        # build carrying it is rejected by notarization, so Release never injects it.
+        Release:
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
     dependencies:
       - sdk: CoreAudio.framework
       - sdk: AudioToolbox.framework
       - sdk: AVFoundation.framework
       - sdk: Accelerate.framework
+      - package: Sparkle
 
   UltraBass9000Tests:
     type: bundle.unit-test
