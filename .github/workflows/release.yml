@@ -1,0 +1,220 @@
+name: Release
+
+# Builds, signs with a Developer ID, notarizes, staples, verifies and publishes a downloadable
+# release when a version tag (v1.2.3) is pushed.
+#
+# It refuses to run at all without every signing and notarization credential (see
+# scripts/release/require-credentials.sh). macOS grants audio capture only to properly signed
+# apps, so an unsigned build of this app would launch, look normal and capture silence. Publishing
+# that would be worse than publishing nothing.
+#
+# Run it by hand (Actions → Release → Run workflow) to rehearse: it does everything except publish,
+# and leaves the signed DMG, zip, appcast and cask as a workflow artifact.
+#
+# Credentials, all described in READY.md:
+#   secrets    DEVELOPER_ID_P12_BASE64, DEVELOPER_ID_P12_PASSWORD, NOTARY_API_KEY_P8_BASE64,
+#              NOTARY_API_KEY_ID, NOTARY_API_ISSUER_ID, SPARKLE_ED_PRIVATE_KEY
+#   variables  APPLE_TEAM_ID, SPARKLE_PUBLIC_ED_KEY
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to rehearse, e.g. 0.2.0. Builds, signs, notarizes and verifies; never publishes."
+        required: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+  SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+  KEYCHAIN: ${{ github.workspace }}/../release-signing.keychain-db
+
+jobs:
+  release:
+    name: Build, sign, notarize, publish
+    # Same image as CI, for the same reason: the project needs a macOS 26 SDK.
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # The build number is the commit count, so the full history is needed.
+          fetch-depth: 0
+
+      # Before anything is built: no credentials, no release.
+      - name: Refuse to run without signing credentials
+        env:
+          DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_API_KEY_P8_BASE64: ${{ secrets.NOTARY_API_KEY_P8_BASE64 }}
+          NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+          NOTARY_API_ISSUER_ID: ${{ secrets.NOTARY_API_ISSUER_ID }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: scripts/release/require-credentials.sh
+
+      - name: Work out the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            tag="$GITHUB_REF_NAME"
+            version="${tag#v}"
+            publish=true
+          else
+            version="$INPUT_VERSION"
+            tag="v$version"
+            publish=false
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.2.3 (tag v1.2.3), got '$version'."
+            exit 1
+          fi
+          # Sparkle offers an update only when CFBundleVersion goes up. The commit count on the
+          # tagged commit does, as long as releases are tagged on main in order.
+          build_number=$(git rev-list --count HEAD)
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "build=$build_number"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing $version (build $build_number) as $tag, publish=$publish"
+
+      - name: Refuse to overwrite an existing release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+            echo "::error::Release ${{ steps.version.outputs.tag }} already exists. Tag a new version instead."
+            exit 1
+          fi
+
+      - name: Verify a macOS 26 SDK is available
+        run: |
+          xcodebuild -version
+          if ! xcodebuild -showsdks | grep -qi 'macosx26'; then
+            echo "::error::No macOS 26.x SDK on this runner. Update runs-on to an image that has it."
+            exit 1
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Import the Developer ID certificate
+        id: cert
+        env:
+          DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          identity=$(scripts/release/import-certificate.sh "$KEYCHAIN")
+          echo "identity=$identity" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: scripts/release/build.sh "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.build }}"
+
+      - name: Sign with the hardened runtime
+        run: scripts/release/sign.sh dist/UltraBass9000.app "${{ steps.cert.outputs.identity }}" "$KEYCHAIN"
+
+      - name: Notarize and staple the app
+        env:
+          NOTARY_API_KEY_P8_BASE64: ${{ secrets.NOTARY_API_KEY_P8_BASE64 }}
+          NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+          NOTARY_API_ISSUER_ID: ${{ secrets.NOTARY_API_ISSUER_ID }}
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent dist/UltraBass9000.app dist/notarize-app.zip
+          scripts/release/notarize.sh dist/notarize-app.zip dist/UltraBass9000.app
+          rm dist/notarize-app.zip
+
+      # After stapling, so the zip Sparkle downloads and the DMG people open both carry the ticket.
+      - name: Package the zip and DMG
+        run: scripts/release/package.sh dist/UltraBass9000.app "${{ steps.version.outputs.version }}" "${{ steps.cert.outputs.identity }}" "$KEYCHAIN"
+
+      - name: Notarize and staple the DMG
+        env:
+          NOTARY_API_KEY_P8_BASE64: ${{ secrets.NOTARY_API_KEY_P8_BASE64 }}
+          NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+          NOTARY_API_ISSUER_ID: ${{ secrets.NOTARY_API_ISSUER_ID }}
+        run: |
+          dmg="dist/UltraBass9000-${{ steps.version.outputs.version }}.dmg"
+          scripts/release/notarize.sh "$dmg" "$dmg"
+
+      # Hosted runners ship with Gatekeeper assessments off, and then spctl accepts anything.
+      - name: Turn Gatekeeper assessments on
+        run: |
+          sudo spctl --global-enable || sudo spctl --master-enable
+          spctl --status
+
+      - name: Verify signature, entitlements, notarization and Gatekeeper
+        env:
+          EXPECT_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          scripts/release/verify.sh --release dist/UltraBass9000.app "dist/UltraBass9000-$v.zip" "dist/UltraBass9000-$v.dmg"
+
+      - name: Sign the update and write the appcast
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          scripts/release/appcast.sh "dist/UltraBass9000-$v.zip" "$v" "${{ steps.version.outputs.build }}" "${{ steps.version.outputs.tag }}"
+
+      - name: Render the Homebrew cask and checksums
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          scripts/release/cask.sh "dist/UltraBass9000-$v.dmg" "$v"
+          (cd dist && shasum -a 256 "UltraBass9000-$v.dmg" "UltraBass9000-$v.zip" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload the release files as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltraBass9000-${{ steps.version.outputs.version }}
+          path: |
+            dist/UltraBass9000-${{ steps.version.outputs.version }}.dmg
+            dist/UltraBass9000-${{ steps.version.outputs.version }}.zip
+            dist/appcast.xml
+            dist/ultrabass9000.rb
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish the GitHub release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --verify-tag \
+            --title "ULTRABASS:9000 $v" \
+            --generate-notes \
+            "dist/UltraBass9000-$v.dmg" \
+            "dist/UltraBass9000-$v.zip" \
+            dist/appcast.xml \
+            dist/ultrabass9000.rb \
+            dist/SHA256SUMS.txt
+          {
+            echo "### Published ULTRABASS:9000 $v"
+            echo
+            echo "Homebrew: copy \`ultrabass9000.rb\` from the release into the tap as \`Casks/ultrabass9000.rb\`."
+            echo
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the signing keychain
+        if: always()
+        run: scripts/release/delete-keychain.sh "$KEYCHAIN" || true
