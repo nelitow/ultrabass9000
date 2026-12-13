@@ -45,8 +45,9 @@ Executed 123 tests, with 0 failures (0 unexpected)
 ** TEST SUCCEEDED **
 ```
 
-CI on the pull request (Xcode 26.6 on `macos-26`): build, 123 tests, and the ad-hoc package smoke
-test all pass: <https://github.com/nelitow/ultrabass9000/actions/runs/49148958226>.
+CI on the pull request (Xcode 26.6 on `macos-26`): build, 123 tests, the ad-hoc package smoke test,
+the credential-gate refusal check and the Gatekeeper probe (`assessments enabled`) all pass:
+<https://github.com/nelitow/ultrabass9000/actions/runs/49150063708>.
 
 ### The credential gate refuses an empty environment
 
