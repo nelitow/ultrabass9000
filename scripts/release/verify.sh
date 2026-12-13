@@ -59,8 +59,8 @@ echo "== Entitlements"
 entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -convert xml1 -o - - 2>/dev/null || true)
 ent_value() { echo "$entitlements" | /usr/bin/python3 -c 'import plistlib,sys; d=plistlib.loads(sys.stdin.buffer.read() or b"<plist><dict/></plist>"); print(d.get(sys.argv[1]))' "$1"; }
 [[ "$(ent_value com.apple.security.device.audio-input)" == "True" ]] \
-  && pass "com.apple.security.device.audio-input = true (microphone under the hardened runtime)" \
-  || fail "com.apple.security.device.audio-input is missing: auto-sync would record silence"
+  && pass "com.apple.security.device.audio-input = true (needed under the hardened runtime by the tap and the mic)" \
+  || fail "com.apple.security.device.audio-input is missing: no capture prompt, the tap and auto-sync get silence"
 [[ "$(ent_value com.apple.security.get-task-allow)" == "None" ]] \
   && pass "no com.apple.security.get-task-allow" \
   || fail "com.apple.security.get-task-allow is set: notarization rejects it"
