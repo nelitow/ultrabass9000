@@ -23,7 +23,7 @@ No kernel extension, no audio driver, no installer, no `sudo`. It uses a Core Au
 **Download:** signed, notarized releases are published on the
 [Releases page](https://github.com/nelitow/ultrabass9000/releases) once the first one exists; until
 then that page is empty and the way to run it is [building from source](#build-and-run). Release
-builds update themselves through Sparkle (**ULTRABASS:9000 → Check for Updates…**).
+builds update themselves through Sparkle (**UltraBass9000 → Check for Updates…** in the app menu).
 
 **Homebrew:** a cask is ready in [`Casks/ultrabass9000.rb`](Casks/ultrabass9000.rb) and will be
 installable from a tap once the first release is out.

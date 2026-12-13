@@ -213,11 +213,17 @@ Notes from the run:
 
 - **Gatekeeper is turned off on this Mac** (`spctl --status` → `assessments disabled`), so local
   `spctl` checks accept anything here. The workflow turns assessments on before verifying, and
-  `verify.sh --release` fails if they're off.
-- At launch, `tccd` logged that the app tried to send Apple Events
-  (`kTCCServiceAppleEvents requires entitlement com.apple.security.automation.apple-events`). It's
-  refused silently and nothing in the app's features depends on it. I didn't track down which call
-  sends it.
+  `verify.sh --release` fails if they're off. CI proves on every push that the `macos-26` runner can
+  turn them on (step "Gatekeeper assessments can be turned on").
+- `syspolicy_check distribution` on a notarized Developer ID app (Google Chrome) prints
+  `App passed all pre-distribution checks and is ready for distribution.` and exits 0. That's the
+  text `verify.sh --release` looks for.
+- At launch, `tccd` logged an Apple Events request from the app
+  (`kTCCServiceAppleEvents requires entitlement com.apple.security.automation.apple-events`), which
+  it refused silently. Nothing in `Sources` sends Apple Events (no `NSAppleScript`, `AESend`,
+  `SBApplication` or `osascript`), so it comes from a system framework. It isn't new:
+  `ENABLE_HARDENED_RUNTIME` was already on for every configuration on `main`. I didn't trace which
+  framework call sends it.
 
 ## Owner steps
 
@@ -289,12 +295,22 @@ gh variable set SPARKLE_PUBLIC_ED_KEY -R $R --body '<public key from generate_ke
 
 ### 5. Your own local builds
 
-The old hard-coded team `YUU5HHCFJD` is gone from `project.yml`. Put whichever team you build with
-in `Config/Local.xcconfig` (gitignored), then run `xcodegen generate`:
+The old hard-coded team `YUU5HHCFJD` is gone from `project.yml`. Put the team of a signing identity
+that's actually in your keychain in `Config/Local.xcconfig` (gitignored), then run
+`xcodegen generate`. On this Mac that's `SZVDAUSYX2`, the `OU` of
+"Apple Development: nelitojr55@gmail.com (869X4Q9956)". The value in parentheses is a person ID, not
+the team. No certificate for `YUU5HHCFJD` is installed here.
 
 ```sh
-echo 'DEVELOPMENT_TEAM = YUU5HHCFJD' > Config/Local.xcconfig    # or the paid team
+echo 'DEVELOPMENT_TEAM = SZVDAUSYX2' > Config/Local.xcconfig    # or the paid team, once its cert is installed
 ```
+
+Verified: with that file, a plain `xcodebuild -scheme UltraBass9000 -configuration Debug build`
+(Xcode automatic signing) gives `** BUILD SUCCEEDED **`, signed `Authority=Apple Development:
+nelitojr55@gmail.com (869X4Q9956)`, `TeamIdentifier=SZVDAUSYX2`, `flags=0x10000(runtime)`.
+
+A copy whose bundle ID was already granted audio capture under a different certificate gets the
+permission prompt again, because TCC ties a grant to the signing identity.
 
 ### 6. Rehearse, then check by hand once
 

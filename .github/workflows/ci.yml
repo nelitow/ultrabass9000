@@ -87,3 +87,16 @@ jobs:
             exit 1
           fi
           echo "Release gate refused an environment without credentials, as it should."
+
+      # The release workflow turns Gatekeeper assessments on before spctl checks the notarized app
+      # (hosted runners ship with them off). This proves that works on this image, every push.
+      - name: Gatekeeper assessments can be turned on
+        run: |
+          spctl --status || true
+          sudo spctl --global-enable || sudo spctl --master-enable
+          status=$(spctl --status 2>&1 || true)
+          echo "$status"
+          if ! echo "$status" | grep -q 'assessments enabled'; then
+            echo "::error::Could not enable Gatekeeper assessments on this runner; release.yml's spctl checks would fail."
+            exit 1
+          fi
