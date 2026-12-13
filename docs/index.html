@@ -6,9 +6,11 @@
 <title>ULTRABASS:9000: multi-output audio control for macOS</title>
 <meta name="description" content="Send system audio to several devices at once. Each output gets its own volume, EQ, filters, delay, and acoustic sync. Free, open source, for macOS 26 and up.">
 <link rel="canonical" href="https://nelitow.github.io/ultrabass9000/">
+<link rel="sitemap" type="application/xml" href="https://nelitow.github.io/ultrabass9000/sitemap.xml">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151822'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%2352d8d0'/%3E%3C/svg%3E">
 
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="ULTRABASS:9000">
 <meta property="og:url" content="https://nelitow.github.io/ultrabass9000/">
 <meta property="og:title" content="ULTRABASS:9000: multi-output audio control for macOS">
 <meta property="og:description" content="Send system audio to several devices at once. Each output gets its own volume, EQ, filters, delay, and acoustic sync. Free, open source, for macOS 26 and up.">
@@ -40,7 +42,8 @@
   "name": "ULTRABASS:9000",
   "description": "Sends system audio to multiple output devices at once, each with its own volume, five-band EQ, crossover filters, and delay, plus acoustic auto-sync that measures alignment using the built-in microphone.",
   "applicationCategory": "MultimediaApplication",
-  "operatingSystem": "macOS 26",
+  "operatingSystem": "macOS 26 or later",
+  "softwareRequirements": "macOS 26 or later",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -62,7 +65,7 @@
       "name": "Why do the volume keys stop working with a Multi-Output Device?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Apple's Multi-Output Device has no single volume it can report to the system, so macOS disables the volume keys rather than guess which device you mean. With ULTRABASS:9000 running, the keys stay dead for a different reason: the app mutes the original playback path and keeps per-device volume as a slider inside the app instead. Capturing the volume keys to control those sliders is on the roadmap, not built yet."
+        "text": "Apple's Multi-Output Device has no single volume it can report to the system, so macOS disables the volume keys rather than guess which device you mean. ULTRABASS:9000 mutes the original playback path, so the device the system keys adjust is no longer in the signal path, and the app can take the keys itself instead. Turn on Keys in the toolbar and allow Accessibility access, and F10 to F12 drive the app's master volume with its own on-screen HUD. Only those three keys are taken; brightness, playback and the rest pass through untouched. It is off until you turn it on."
       }
     },
     {
@@ -75,10 +78,10 @@
     },
     {
       "@type": "Question",
-      "name": "Why is there no download?",
+      "name": "Is there a download?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "macOS only grants the audio-capture permission this app needs to a properly signed build. An unsigned build launches and looks like it works, but the permission prompt never appears and the tap returns silence forever, which is worse than not shipping a build at all. A signed release needs an Apple Developer ID, which this project does not have yet. Build it yourself for now; Xcode signs the app with your own developer identity when you hit Run, so the permission prompt appears correctly."
+        "text": "Signed downloads are published on the GitHub Releases page, and a download button appears on this site once the first signed release exists. Until then, build it from source; Xcode signs the app with your own developer identity, so the permission prompt appears correctly. Every release is signed with a Developer ID, notarized by Apple and checked by Gatekeeper before it is published, because macOS only grants audio capture to a properly signed app: an unsigned build launches and looks like it works, but captures silence."
       }
     },
     {
@@ -117,6 +120,7 @@
   <span class="logo">ULTRABASS<span class="logo__dot">:</span>9000</span>
   <nav class="site-nav" aria-label="Primary">
     <div class="site-nav__links">
+      <a class="navlink" href="download/">Download</a>
       <a class="navlink" href="#build">Build</a>
       <a class="navlink" href="#features">Features</a>
       <a class="navlink" href="#how-it-works">How it works</a>
@@ -142,10 +146,12 @@
           driver. No kernel extension.
         </p>
         <div class="hero__ctas">
-          <a class="btn btn--primary btn--lg" href="#build">Build from source</a>
+          <a class="btn btn--primary btn--lg" href="download/" data-release-link data-release hidden>Download <span data-release-version></span> for macOS</a>
+          <a class="btn btn--primary btn--lg" href="#build" data-no-release>Build from source</a>
           <a class="btn btn--ghost btn--lg" href="https://github.com/nelitow/ultrabass9000">View on GitHub</a>
         </div>
-        <p class="hero__meta">Requires macOS 26 or later, Xcode 26.x, and XcodeGen.</p>
+        <p class="hero__meta" data-no-release>Signed download coming with the first release. For now: macOS 26 or later, Xcode 26.x, and XcodeGen.</p>
+        <p class="hero__meta" data-release hidden>Signed with a Developer ID and notarized by Apple. macOS 26 or later. <a href="download/">Other ways to install</a>.</p>
       </div>
 
       <div class="card glow hero-visual" aria-hidden="true">
@@ -186,21 +192,26 @@
             </div>
             <pre class="code-block__body"><code id="build-commands">git clone https://github.com/nelitow/ultrabass9000.git
 cd ultrabass9000
+echo 'DEVELOPMENT_TEAM = YOURTEAMID' &gt; Config/Local.xcconfig
 brew install xcodegen
 xcodegen generate
 open UltraBass9000.xcodeproj</code></pre>
           </div>
-          <p class="build__then">Then hit <kbd class="kbd">⌘R</kbd> in Xcode.</p>
+          <p class="build__then">Then hit <kbd class="kbd">⌘R</kbd> in Xcode. Your team ID is in Xcode's Accounts settings; a free Apple ID works.</p>
           <p class="hero__meta">Requires macOS 26 or later, Xcode 26.x, and XcodeGen.</p>
         </div>
         <div class="note-card">
-          <span class="note-card__mark">Why no download</span>
-          <p>
-            There's no downloadable build yet. That's on purpose: macOS only grants microphone access to
-            signed builds. An unsigned download would launch fine and record nothing, which is worse than
-            not shipping it at all. A signed release needs an Apple Developer ID, and that's not set up
-            yet. Build it yourself for now. Xcode signs the app with your own developer identity when you
-            hit Run, so the permission prompt shows up the way it's supposed to.
+          <span class="note-card__mark">Download</span>
+          <p data-no-release>
+            A signed, notarized download appears on the <a href="download/">download page</a> once the
+            first release is published. It's signed or nothing on purpose: macOS only grants audio
+            capture to signed apps, and an unsigned download would launch fine and record nothing. Until
+            then, build it yourself. Xcode signs the app with your own developer identity when you hit
+            Run, so the permission prompt shows up the way it's supposed to.
+          </p>
+          <p data-release hidden>
+            Don't need to build it? <a href="download/">Download the signed release</a> instead. It's
+            notarized by Apple and updates itself.
           </p>
         </div>
       </div>
@@ -285,8 +296,9 @@ open UltraBass9000.xcodeproj</code></pre>
           <div class="step__index">01</div>
           <h3>Tap</h3>
           <p>
-            ULTRABASS:9000 copies the audio your Mac is already playing, right as it leaves each app,
-            using a macOS process tap. Nothing gets muted. Every app keeps playing like normal.
+            ULTRABASS:9000 takes the audio your Mac is already playing, right as it leaves each app,
+            using a macOS process tap, and mutes the original path so nothing plays twice. Every app
+            keeps playing like normal; you hear it through ULTRABASS:9000 instead.
           </p>
           <a class="src-link" href="https://github.com/nelitow/ultrabass9000/blob/8d1de383d31eeab65042bbe2b678ddecccab08c5/Sources/UltraBass9000/Audio/Capture/ProcessTap.swift#L28">ProcessTap.swift:28 ↗</a>
         </div>
@@ -309,6 +321,32 @@ open UltraBass9000.xcodeproj</code></pre>
           <a class="src-link" href="https://github.com/nelitow/ultrabass9000/blob/8d1de383d31eeab65042bbe2b678ddecccab08c5/Sources/UltraBass9000/Audio/Render/AggregateOutput.swift#L207">AggregateOutput.swift:207 ↗</a>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="section-label">
+        <span class="section-label__text">How it compares</span>
+        <span class="section-label__rule"></span>
+        <span class="section-label__meta">the closest real alternatives</span>
+      </div>
+      <div class="table-scroll">
+        <table class="compare">
+          <thead>
+            <tr><th scope="col">Tool</th><th scope="col">Multiple outputs at once</th><th scope="col">Per-device EQ/filters</th><th scope="col">Per-device delay</th><th scope="col">Auto-measures the delay</th><th scope="col">Price</th></tr>
+          </thead>
+          <tbody>
+            <tr class="compare__self"><th scope="row">ULTRABASS:9000</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes (mic + sweep)</td><td>Free</td></tr>
+            <tr><th scope="row">macOS Multi-Output Device (built in)</th><td>Yes</td><td>No</td><td>No</td><td>No</td><td>Free</td></tr>
+            <tr><th scope="row">SoundSource 6</th><td>Yes (Output Groups)</td><td>Only volume is independent per device in a group</td><td>No</td><td>No</td><td>$49</td></tr>
+            <tr><th scope="row">Airfoil</th><td>Yes, kept in sync</td><td>No</td><td>Yes, manual sliders</td><td>No</td><td>$35</td></tr>
+            <tr><th scope="row">GroundControl SPHERE</th><td>Yes, per channel of one interface</td><td>Yes, AU per channel</td><td>Yes, per channel</td><td>No</td><td>$199 (2.1) to $499 (9.1.6)</td></tr>
+            <tr><th scope="row">CamillaDSP</th><td>Yes, with a hand-built aggregate device</td><td>Yes, very capable</td><td>Yes</td><td>No</td><td>Free, open source</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Full research, including hardware such as miniDSP and AV receivers, is in <a href="https://github.com/nelitow/ultrabass9000/blob/main/MARKET.md">MARKET.md ↗</a>.</p>
     </div>
   </section>
 
@@ -349,7 +387,7 @@ open UltraBass9000.xcodeproj</code></pre>
 
         <details class="faq-item">
           <summary>Why do the volume keys stop working with a Multi-Output Device?<span class="faq-item__mark" aria-hidden="true">+</span></summary>
-          <p>Apple's Multi-Output Device has no single volume it can report to the system, so macOS disables the volume keys rather than guess which device you mean. With ULTRABASS:9000 running, the keys stay dead for a different reason: the app mutes the original playback path and keeps per-device volume as a slider inside the app instead. Capturing the volume keys to control those sliders is on the roadmap, not built yet.</p>
+          <p>Apple's Multi-Output Device has no single volume it can report to the system, so macOS disables the volume keys rather than guess which device you mean. ULTRABASS:9000 mutes the original playback path, so the device the system keys adjust is no longer in the signal path, and the app can take the keys itself instead. Turn on Keys in the toolbar and allow Accessibility access, and F10 to F12 drive the app's master volume with its own on-screen HUD. Only those three keys are taken; brightness, playback and the rest pass through untouched. It is off until you turn it on.</p>
         </details>
 
         <details class="faq-item">
@@ -358,8 +396,8 @@ open UltraBass9000.xcodeproj</code></pre>
         </details>
 
         <details class="faq-item">
-          <summary>Why is there no download?<span class="faq-item__mark" aria-hidden="true">+</span></summary>
-          <p>macOS only grants the audio-capture permission this app needs to a properly signed build. An unsigned build launches and looks like it works, but the permission prompt never appears and the tap returns silence forever, which is worse than not shipping a build at all. A signed release needs an Apple Developer ID, which this project does not have yet. Build it yourself for now; Xcode signs the app with your own developer identity when you hit Run, so the permission prompt appears correctly.</p>
+          <summary>Is there a download?<span class="faq-item__mark" aria-hidden="true">+</span></summary>
+          <p>Signed downloads are published on the GitHub Releases page, and a download button appears on this site once the first signed release exists. Until then, build it from source; Xcode signs the app with your own developer identity, so the permission prompt appears correctly. Every release is signed with a Developer ID, notarized by Apple and checked by Gatekeeper before it is published, because macOS only grants audio capture to a properly signed app: an unsigned build launches and looks like it works, but captures silence.</p>
         </details>
 
         <details class="faq-item">
@@ -385,10 +423,12 @@ open UltraBass9000.xcodeproj</code></pre>
     <div class="wrap cta-band__inner">
       <div>
         <h2>Free, open source, macOS 26+</h2>
-        <p>No binary yet. Clone it, generate the Xcode project, and run it.</p>
+        <p data-no-release>Signed download coming with the first release. Until then: clone it, generate the Xcode project, and run it.</p>
+        <p data-release hidden>Signed, notarized, and it updates itself.</p>
       </div>
       <div class="cta-band__actions">
-        <a class="btn btn--primary" href="#build">Build from source</a>
+        <a class="btn btn--primary" href="download/" data-release-link data-release hidden>Download</a>
+        <a class="btn btn--primary" href="#build" data-no-release>Build from source</a>
         <a class="btn" href="https://github.com/nelitow/ultrabass9000">View on GitHub</a>
       </div>
     </div>
@@ -405,6 +445,7 @@ open UltraBass9000.xcodeproj</code></pre>
       </div>
       <div class="site-footer__links">
         <a class="footlink" href="https://github.com/nelitow/ultrabass9000">Source code ↗</a>
+        <a class="footlink" href="download/">Download</a>
         <a class="footlink" href="#build">Build from source</a>
       </div>
     </div>
@@ -417,5 +458,6 @@ open UltraBass9000.xcodeproj</code></pre>
 
 <script src="js/theme.js"></script>
 <script src="js/build.js"></script>
+<script src="js/release.js"></script>
 </body>
 </html>
