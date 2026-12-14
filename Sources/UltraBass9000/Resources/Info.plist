@@ -32,11 +32,22 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>ULTRABASS:9000 uses the microphone only during auto-sync, to hear a short test tone from each output device and measure how far apart they arrive.</string>
 
+	<!-- Sparkle auto-update. The feed is a release asset, so "latest" always serves the newest
+	     published release's appcast and nothing has to be committed to publish an update. The
+	     public key comes from the SPARKLE_PUBLIC_ED_KEY build setting (Config/Base.xcconfig); when it
+	     is empty the app does not start its updater at all. -->
+	<key>SUFeedURL</key>
+	<string>https://github.com/nelitow/ultrabass9000/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>$(SPARKLE_PUBLIC_ED_KEY)</string>
+
 	<!-- Phase 5 flips this to true for a pure menu-bar app. Kept false during
 	     development so the app has a Dock icon and is easy to quit. -->
 	<key>LSUIElement</key>
 	<false/>
 
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.music</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHumanReadableCopyright</key>

@@ -153,7 +153,7 @@ These are the same code shape: a per-device processor chain over a channel range
 
 **Done when:** you can put a 200 Hz low-pass on the subwoofer and see its waveform go smooth.
 
-### Phase 3 — Global volume on the Mac keys (2 days)
+### Phase 3 — Global volume on the Mac keys ✅ done
 
 1. `CGEventTap` at `.cgAnnotatedSessionEventTap`, mask `.systemDefined`, `.defaultTap` (not listen-only).
 2. Decode subtype 8: `NX_KEYTYPE_SOUND_UP` (0), `SOUND_DOWN` (1), `MUTE` (7). Swallow the event.
@@ -191,9 +191,10 @@ These are the same code shape: a per-device processor chain over a channel range
 
 ## 4. Total
 
-> Phases 0, 1, 2 and 4 are done. Phase 3 (volume keys) and Phase 5 (polish) remain. Acoustic
-> auto-sync and measured frequency response were added during Phase 4 and are not in the original
-> table below.
+> Phases 0 to 4 are done, volume keys included (opt-in, behind Accessibility permission). Phase 5
+> (polish) remains. Acoustic auto-sync and measured frequency response were added during Phase 4 and
+> are not in the original table below. Distribution (signed, notarized releases with Sparkle updates
+> and a Homebrew cask) is built; see RELEASING.md. It waits on the signing credentials in READY.md.
 
 | Phase | Effort |
 |---|---|

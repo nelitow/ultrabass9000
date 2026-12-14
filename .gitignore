@@ -30,3 +30,9 @@ Packages/
 # Scratch
 /scratch/
 *.log
+
+# Per-machine signing team, see Config/Base.xcconfig
+Config/Local.xcconfig
+
+# Release pipeline output
+/dist/

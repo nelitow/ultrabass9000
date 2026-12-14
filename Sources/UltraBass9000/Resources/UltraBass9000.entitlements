@@ -2,13 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Unsandboxed: creating and owning aggregate audio devices, enumerating every
-	     hardware device, and (later) installing a CGEventTap for the volume keys are
-	     all outside the App Sandbox. Distribution is out of scope, so this is fine.
-	     If sandboxing is ever needed, taps require com.apple.security.device.audio-input. -->
+	<!-- Unsandboxed: creating and owning aggregate audio devices, enumerating every hardware
+	     device, and the CGEventTap behind the volume keys are all outside the App Sandbox. -->
 	<key>com.apple.security.app-sandbox</key>
 	<false/>
 
+	<!-- Required under the hardened runtime, and not only for the auto-sync microphone. Starting the
+	     engine (tap + aggregate) makes TCC evaluate kTCCServiceMicrophone too; measured on macOS 27.3,
+	     a hardened build without this key gets "requires entitlement
+	     com.apple.security.device.audio-input but it is missing" from tccd and the audio-capture
+	     prompt never appears. With it, tccd shows the kTCCServiceAudioCapture prompt. -->
 	<key>com.apple.security.device.audio-input</key>
 	<true/>
 </dict>

@@ -9,6 +9,8 @@ struct UltraBass9000App: App {
     /// business importing AppKit windows.
     private let volumeHUD: VolumeHUDController
 
+    @StateObject private var updater = Updater()
+
     init() {
         let registry = AudioDeviceRegistry()
         let engine = AudioEngine(registry: registry)
@@ -30,6 +32,11 @@ struct UltraBass9000App: App {
         }
         .defaultSize(width: 880, height: 600)
         .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesCommand(updater: updater)
+            }
+        }
 
         MenuBarExtra("ULTRABASS:9000", systemImage: "waveform") {
             MenuBarPopoverView()

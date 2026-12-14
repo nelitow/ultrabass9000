@@ -1,11 +1,11 @@
 name: CI
 
-# Build and test on every push and pull request.
+# Build and test on every push and pull request, without any signing credentials.
 #
-# Deliberately does not publish a release. CI has no signing identity, and macOS grants
-# audio-capture permission only to properly signed builds, so a CI-built .app would launch, look
-# entirely normal, and capture nothing. Shipping that would be worse than shipping nothing, so
-# UltraBass 9000 is distributed as source. See README.md for the build instructions users follow.
+# Releases are a separate workflow (release.yml), triggered by a version tag, which refuses to run
+# without a Developer ID and notarization credentials. macOS grants audio-capture permission only
+# to properly signed builds, so nothing built here is ever published: a CI-built .app would launch,
+# look normal, and capture nothing.
 
 on:
   push:
@@ -70,3 +70,33 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             DEVELOPMENT_TEAM="" \
             test
+
+      # Runs the release packaging scripts end to end with an ad-hoc signature, so they cannot rot
+      # between releases. The result is thrown away: ad-hoc builds capture silence.
+      - name: Package smoke test (ad hoc, not published)
+        run: |
+          scripts/release/build.sh 0.0.0 1
+          scripts/release/sign.sh dist/UltraBass9000.app -
+          scripts/release/package.sh dist/UltraBass9000.app 0.0.0 -
+          EXPECT_VERSION=0.0.0 scripts/release/verify.sh dist/UltraBass9000.app dist/UltraBass9000-0.0.0.zip dist/UltraBass9000-0.0.0.dmg
+          scripts/release/cask.sh dist/UltraBass9000-0.0.0.dmg 0.0.0
+          # Without credentials the release gate must refuse.
+          # (Output discarded: its ::error lines would annotate this passing run.)
+          if env -u APPLE_TEAM_ID scripts/release/require-credentials.sh >/dev/null 2>&1; then
+            echo "::error::require-credentials.sh accepted an empty environment"
+            exit 1
+          fi
+          echo "Release gate refused an environment without credentials, as it should."
+
+      # The release workflow turns Gatekeeper assessments on before spctl checks the notarized app
+      # (hosted runners ship with them off). This proves that works on this image, every push.
+      - name: Gatekeeper assessments can be turned on
+        run: |
+          spctl --status || true
+          sudo spctl --global-enable || sudo spctl --master-enable
+          status=$(spctl --status 2>&1 || true)
+          echo "$status"
+          if ! echo "$status" | grep -q 'assessments enabled'; then
+            echo "::error::Could not enable Gatekeeper assessments on this runner; release.yml's spctl checks would fail."
+            exit 1
+          fi

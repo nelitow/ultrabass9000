@@ -138,13 +138,12 @@ Said plainly, in the same terms as the feature list, not hedged:
 - **Five-band IIR, not FIR or convolution.** CamillaDSP and SPHERE both support arbitrary FIR/convolution
   correction filters. This is RBJ-cookbook biquads: five bands plus three filter types, which covers
   crossover and tonal shaping but not surgical correction.
-- **No binary, no notarization, macOS 26+ only.** Every other tool on this list is a download.
-  This one is a `git clone` and a local Xcode build, on the newest shipping macOS, because the audio
-  capture permission this app needs is only granted to a properly signed build, and that isn't set up
-  yet. That's a real barrier for anyone who isn't comfortable with Xcode.
-- **No LICENSE file is committed yet.** The repository is public and described as open source, but
-  without a license file the redistribution terms are formally undefined. Worth fixing independent of
-  this research.
+- **No download yet, macOS 26+ only.** Every other tool on this list is a download. The release
+  pipeline (Developer ID signing, notarization, Sparkle updates, a Homebrew cask) is built and waits
+  only on signing credentials; until the first signed release is published, this one is a
+  `git clone` and a local Xcode build, on the newest shipping macOS, because the audio capture
+  permission this app needs is only granted to a properly signed build. That's a real barrier for
+  anyone who isn't comfortable with Xcode, and it stays one until the first release exists.
 - **One developer, one machine, one measurement.** The ~0.2 ms repeatability figure for acoustic
   auto-sync is real, reported by the author from their own hardware, not a lab result or a spec that's
   been reproduced elsewhere. Treat it as "this is what it did for me," not a guarantee.
